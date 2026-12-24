@@ -1,1 +1,40 @@
-
+ const now=new Date();form.elements.date.min=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
+ function total(){const i=Number(select.value),c=Number(form.elements.class.value),extras=new FormData(form).getAll("extra");glass.disabled=i===1;if(glass.disabled)glass.checked=false;return services[i].prices[c]+(i!==1&&extras.includes("glass")?2500:0)+(extras.includes("ozone")?900:0)}
+ function update(){totalEl.textContent=new Intl.NumberFormat("uk-UA").format(total())+" грн"}
+ form.addEventListener("change",update);update();
+ form.addEventListener("submit",async e=>{
+  e.preventDefault();if(!form.reportValidity())return;
+  const fd=new FormData(form),s=services[Number(fd.get("service"))],sum=total();
+  if(!s||!Number.isFinite(sum)||sum<=0){status.textContent="Оберіть послугу з ціною.";return}
+  const extras=fd.getAll("extra").map(x=>x==="glass"?"Антидощ +2500 грн":"Озонація +900 грн");
+  const orderData={"объект":s.name,"дата":fd.get("date"),"время":fd.get("time"),"гости":classes[Number(fd.get("class"))],"дополнения":extras.join(", ")||"Немає","комментарий":[fd.get("car"),fd.get("comment")].filter(Boolean).join(" · "),"общее количество":sum,"имя":fd.get("name"),"телефон":fd.get("phone")};
+  const submit=form.querySelector('[type="submit"]');submit.disabled=true;status.textContent="Надсилаємо запит…";
+  try{await fetch(SCRIPT_URL,{method:"POST",mode:"no-cors",body:JSON.stringify(orderData)});form.reset();update();status.textContent="Запит надіслано. Для підтвердження запису зв’яжіться зі студією."}
+  catch(err){status.textContent="Не вдалося надіслати запит. Спробуйте ще раз або зателефонуйте у студію."}
+  finally{submit.disabled=false}
+ });
+ return update;
+}
+setup(document.getElementById("brForm"),document.getElementById("brTotal"));
+setup(document.getElementById("brInlineForm"),document.getElementById("brInlineTotal"));
+document.addEventListener("click",e=>{
+ const close=e.target.closest("[data-br-close]");if(close){close.closest("dialog").close();return}
+ if(e.target.closest("#brMenu a")){menu.close();return}
+ if(e.target.closest("#brIntro,#brBooking,#brMenu,#brGallery"))return;
+ const el=e.target.closest("a,button,[role=button]");if(!el)return;
+ if(el.getAttribute("aria-label")==="Меню"){e.preventDefault();e.stopPropagation();menu.showModal();return}
+ const text=(el.innerText||el.getAttribute("aria-label")||"").trim();
+ if(/^(Записатись|Записатися|Отримати консультацію)$/i.test(text)){e.preventDefault();e.stopPropagation();if(!dialog.open)dialog.showModal()}
+},true);
+const scroller=document.querySelector("#comp-mnczjfgn #scroller");
+document.querySelectorAll('[data-hook="gallery-prev-button"],[data-hook="gallery-next-button"]').forEach(b=>b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();if(scroller)scroller.scrollBy({left:(b.dataset.hook.includes("next")?1:-1)*scroller.clientWidth*.8,behavior:"smooth"})}));
+const galleryDialog=document.getElementById("brGallery");
+document.querySelectorAll("#comp-mnczjfgn [data-index]").forEach(item=>{
+ item.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();const img=item.querySelector("img");if(!img)return;document.getElementById("brGalleryImage").src=img.src;galleryDialog.showModal()});
+ item.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();item.click()}});
+});
+const review=document.getElementById("comp-mnd1moxn"),slides=review?[...review.querySelectorAll(".slideshow-slide")]:[];
+let index=0;function showReview(i){if(!slides.length)return;index=(i+slides.length)%slides.length;slides.forEach((s,j)=>s.classList.toggle("br-review-active",j===index))}
+if(slides.length){showReview(0);review.querySelectorAll(".slideshow-navigation-buttons").forEach(b=>b.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();showReview(index+(b.getAttribute("aria-label")==="Previous"?-1:1))}))}
+})();
+</script></body></html>
